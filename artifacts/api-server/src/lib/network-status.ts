@@ -54,6 +54,8 @@ async function ping(): Promise<number> {
     });
     socket.on("data",chunk=>{
       try {
+        // Minecraft status uses binary packets; narrow the Node socket data type.
+        if (typeof chunk === "string") throw new Error("Unexpected text status response");
         if(buffer.length+chunk.length>131072) throw new Error("Oversized status response");
         buffer=Buffer.concat([buffer,chunk]);
         const length=readVarint(buffer); if(!length) return;

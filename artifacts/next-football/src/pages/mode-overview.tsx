@@ -1,5 +1,6 @@
+import { GameplayShowcase, GameplayPitch, useGameplay } from "@/components/gameplay-showcase";
+import { JoinNetwork, useDiscovery } from "@/components/discovery";
 import { numberFormatter, translate, useLanguage } from "@/i18n";
-import { PitchArt } from "@/components/pitch-art";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -18,7 +19,6 @@ import {
   WalletCards,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getCoinsLeaderboard,
@@ -250,44 +250,37 @@ function ModeOverviewShell({
   panels: Panel[];
 }) {
   useLanguage();
+  const { page } = useDiscovery(`/${mode}`);
+  const c = useGameplay();
   const accent = mode === "football" ? "#39ff14" : "#38bdf8";
   const accentRgb = mode === "football" ? "57,255,20" : "56,189,248";
 
   return (
     <div className={`next-editorial next-mode next-${mode} relative overflow-hidden pb-16 page-reveal`}>
-      <section className="relative border-b border-white/8">
-        <div className="next-mode-art"><PitchArt blockball={mode === "blockball"}/></div>
+      <section className="relative border-b border-white/8 gp-mode-hero">
         <div className="container mx-auto px-4 py-10 md:py-12 lg:py-14">
-          <div className="grid gap-10 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
+          <div className="gp-mode-hero-grid">
             <div>
               <div className="flex items-center gap-3">
                 <span className="h-px w-10" style={{ background: accent }} />
-                <p className="font-display text-xs font-semibold uppercase tracking-[0.34em]" style={{ color: accent }}>{eyebrow}</p>
+                <p className="font-display text-xs font-semibold uppercase tracking-[0.34em]" style={{ color: accent }}>{page?.title ?? eyebrow}</p>
               </div>
-              <h1 className="mt-5 max-w-4xl font-display text-5xl font-bold uppercase leading-[.94] tracking-tight md:text-7xl">{translate(title)}</h1>
-              <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">{translate(description)}</p>
+              <h1 className="gp-mode-title">{c.hero[mode === "football" ? 1 : 2] ?? translate(title)}</h1>
+              <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">{c.intro[mode === "football" ? 0 : 1] ?? translate(description)}</p>
+              <div className="mt-6"><JoinNetwork compact/></div>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link href={`/${mode}/players`}><Button size="lg" style={{ backgroundColor: accent, color: "#061008" }}>{translate("Find a player ")}<Users className="ml-2 h-4 w-4" /></Button></Link>
-                <Link href={`/${mode}/ranked`}><Button size="lg" variant="outline">{translate("View Ranked ")}<ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+                <Link href={`/${mode}/guide`} className="gp-primary-link">{c.labels.learn}<ArrowRight size={18}/></Link>
+                <Link href={`/${mode}/ranked`} className="gp-secondary-link">{translate("View Ranked ")}<ArrowRight size={16}/></Link>
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-              {loading ? Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />) : highlights.map(([Icon, label, value, detail], index) => (
-                <div key={label} className="hover-lift relative overflow-hidden rounded-2xl border border-white/10 bg-[#10161f]/80 p-4 backdrop-blur-xl">
-                  <div className="absolute inset-y-0 left-0 w-px" style={{ background: `linear-gradient(transparent, ${accent}, transparent)` }} />
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 rounded-xl border p-2" style={{ color: accent, borderColor: `rgba(${accentRgb},.24)`, background: `rgba(${accentRgb},.07)` }}><Icon className="h-4 w-4" /></span>
-                    <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{translate(label)}</p><p className="mt-1 truncate font-display text-xl font-bold uppercase">{highlightStates[index]?.isLoading ? translate("Loading…") : highlightStates[index]?.isError ? translate("Unavailable") : value}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{highlightStates[index]?.isLoading ? translate("Fetching latest results") : highlightStates[index]?.isError ? translate("Please try again shortly") : translate(detail)}</p></div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <div className="gp-mode-visual"><GameplayPitch mode={mode} cover/><div className="gp-visual-caption">{c.labels.illustration}</div></div>
           </div>
         </div>
       </section>
 
-      <main className="container relative mx-auto space-y-9 px-4 pt-9">
+      <div className="container relative mx-auto space-y-9 px-4 pt-9">
+        <GameplayShowcase mode={mode}/>
         {error ? <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">{translate("Some results are temporarily unavailable. You can still explore the other sections.")}</div> : null}
 
         <section>
@@ -299,7 +292,18 @@ function ModeOverviewShell({
             <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{translate("Check the leaders, follow the league race and explore player progression.")}</p>
           </div>
 
-          <div className="next-mode-panels">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {loading ? Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />) : highlights.map(([Icon, label, value, detail], index) => (
+                <div key={label} className="hover-lift relative overflow-hidden rounded-2xl border border-white/10 bg-[#10161f]/80 p-4 backdrop-blur-xl">
+                  <div className="absolute inset-y-0 left-0 w-px" style={{ background: `linear-gradient(transparent, ${accent}, transparent)` }} />
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 rounded-xl border p-2" style={{ color: accent, borderColor: `rgba(${accentRgb},.24)`, background: `rgba(${accentRgb},.07)` }}><Icon className="h-4 w-4" /></span>
+                    <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{translate(label)}</p><p className="mt-1 truncate font-display text-xl font-bold uppercase">{highlightStates[index]?.isLoading ? translate("Loading…") : highlightStates[index]?.isError ? translate("Unavailable") : value}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{highlightStates[index]?.isLoading ? translate("Fetching latest results") : highlightStates[index]?.isError ? translate("Please try again shortly") : translate(detail)}</p></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          <div className="next-mode-panels mt-6">
             {panels.map((panel, index) => {
               const Icon = panel.icon;
               return (
@@ -328,7 +332,7 @@ function ModeOverviewShell({
           <Link href={`/${mode}/leaderboards`}>{translate("Leaderboards ")}<ArrowRight size={16}/></Link>
           {mode === "blockball" && <Link href="/blockball/main/archive">{translate("Season archive ")}<ArrowRight size={16}/></Link>}
         </nav>
-      </main>
+      </div>
     </div>
   );
 }

@@ -1,15 +1,16 @@
+import { NetworkStatus, useDiscovery } from "@/components/discovery";
 import { numberFormatter, translate, useLanguage } from "@/i18n";
 import { Link } from "wouter";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, Copy, ExternalLink, MessageCircle, Server, Youtube } from "lucide-react";
+import { ArrowRight, Check, Copy, Server, Youtube } from "lucide-react";
 import logoPath from "@assets/NEXTLogo2_2_1782769726637.png";
 import { useGetSettings } from "@workspace/api-client-react";
-import { PitchArt } from "@/components/pitch-art";
+import { GameChoice, GameplayPitch, useGameplay } from "@/components/gameplay-showcase";
 import { getRankedLeaderboard } from "@/lib/nextfb-api";
 import { getBlockballRanked } from "@/lib/blockball-api";
 function CopyServerIp({ ip }: { ip: string }) {
-  useLanguage();
+  const c = useGameplay();
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const copyIp = async () => {
@@ -26,7 +27,7 @@ function CopyServerIp({ ip }: { ip: string }) {
   return (
     <button type="button" onClick={copyIp} className="group flex min-h-14 w-full items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 text-left transition hover:border-[#39ff14]/45 hover:bg-white/[0.04]" aria-label={translate("Copy Minecraft server IP {0}", [ip])}>
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#39ff14]/25 bg-[#39ff14]/10 text-[#39ff14]"><Server className="h-4 w-4" /></span>
-      <span className="min-w-0 flex-1"><span className="block font-display text-[9px] uppercase tracking-[0.2em] text-muted-foreground">{translate("Join the network")}</span><span className="mt-0.5 block select-text truncate font-mono text-sm font-semibold text-white sm:text-base">{ip}</span></span>
+      <span className="min-w-0 flex-1"><span className="block font-display text-[9px] uppercase tracking-[0.2em] text-muted-foreground">{c.labels.ip}</span><span className="mt-0.5 block select-text truncate font-mono text-sm font-semibold text-white sm:text-base">{ip}</span></span>
       <span aria-live="polite" className="flex items-center gap-2 font-display text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground transition group-hover:text-[#39ff14]">{copyError ? translate("Select IP to copy") : copied ? translate("Copied") : translate("Copy")}{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</span>
     </button>
   );
@@ -45,19 +46,21 @@ function CompetitionDesk() {
 
 export function Landing() {
   useLanguage();
+  const { page } = useDiscovery("/");
+  const c = useGameplay();
   const { data: settings } = useGetSettings();
   const ip = settings?.minecraftIp || "play.nextfootball.net";
   const discord = settings?.discordUrl || "https://discord.gg/QEtx8dSBQr";
   const youtube = settings?.youtubeUrl || "https://www.youtube.com/@NEXTFootballOfficial";
-  return <div className="next-editorial page-reveal">
-    <section className="next-network-hero container mx-auto px-4">
-      <div className="next-hero-copy"><p className="next-kicker">{translate("NEXT / Minecraft Football Network")}</p><h1>{translate("MINECRAFT.")}<br/>{translate("MATCHDAY.")}</h1><p className="next-hero-description">{translate("Football and BlockBall. Ranked matches, official leagues and the players behind them.")}</p><div className="mt-7 max-w-md"><CopyServerIp ip={ip}/></div><div className="mt-4 flex flex-wrap gap-5"><a className="next-text-link" href={discord} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/>{translate(" Join Discord ")}<ExternalLink size={12}/></a><a className="next-text-link" href={youtube} target="_blank" rel="noopener noreferrer"><Youtube size={15}/>{translate(" Watch NEXT ")}<ExternalLink size={12}/></a></div></div>
-      <div className="next-brand-board"><div className="next-board-caption"><span>{translate("THE NEXT PITCH")}</span><span>{translate("FOOTBALL / BLOCKBALL")}</span></div><img src={logoPath} alt={translate("NEXT")} className="next-board-logo"/><PitchArt/><div className="next-board-footer"><span>{translate("Minecraft football")}</span><span>{translate("Ranked · League · UT")}</span></div></div>
+  return <div className="next-editorial gp-home page-reveal">
+    <section className="gp-hero container mx-auto px-4">
+      <div className="gp-hero-copy"><h1>{c.hero[0]}</h1><p className="gp-hero-description">{page?.description}</p>
+        <div className="gp-hero-join"><CopyServerIp ip={ip}/><NetworkStatus/></div>
+        <div className="gp-hero-actions"><Link className="gp-primary-link" href="/how-to-play">{c.labels.play}<ArrowRight size={18}/></Link><a className="gp-secondary-link" href={youtube} target="_blank" rel="noopener noreferrer"><Youtube size={18}/>{c.labels.watch}</a></div>
+      </div>
+      <div className="gp-hero-art"><div className="gp-hero-brand"><img src={logoPath} alt="NEXT"/><div className="gp-arena-modes"><span><i/> FOOTBALL</span><span><i/> BLOCKBALL</span></div></div><div className="gp-hero-arena"><GameplayPitch mode="football" network cover/></div><div className="gp-hero-art-caption"><span>{c.labels.illustration}</span></div></div>
     </section>
-    <section className="container mx-auto px-4 py-10"><div className="next-section-heading"><div><p className="next-kicker">{translate("The games")}</p><h2>{translate("Pick your pitch.")}</h2></div></div><div className="next-game-grid">
-      <Link href="/football" className="next-game-entry next-football group"><div className="next-game-meta"><span>{translate("NEXT FOOTBALL")}</span><ArrowRight className="transition-transform group-hover:translate-x-1"/></div><h3>{translate("FOOTBALL")}</h3><p>{translate("Follow the league table.")}<br/>{translate("Take your place on the Ranked ladder.")}</p><div className="next-game-bottom"><span>{translate("Ranked / Major & Lower League")}</span><b>{translate("Enter Football →")}</b></div><PitchArt/></Link>
-      <Link href="/blockball" className="next-game-entry next-blockball group"><div className="next-game-meta"><span>{translate("NEXT BLOCKBALL")}</span><ArrowRight className="transition-transform group-hover:translate-x-1"/></div><h3>{translate("BLOCK")}<br/>{translate("BALL")}</h3><p>{translate("Compete in Ranked and League.")}<br/>{translate("Explore the Ultimate Team collection.")}</p><div className="next-game-bottom"><span>{translate("Ranked / League / Ultimate Team")}</span><b>{translate("Enter BlockBall →")}</b></div><PitchArt blockball/></Link>
-    </div></section>
+    <div className="container mx-auto px-4 gp-content-stack"><GameChoice/></div>
     <CompetitionDesk/>
     <section className="container mx-auto px-4 pb-16"><div className="next-community"><div><p className="next-kicker">{translate("Off the pitch")}</p><h2>{translate("Find your teammates.")}</h2><p>{translate("Ask the community about joining, follow announcements and meet other players on Discord.")}</p></div><a href={discord} target="_blank" rel="noopener noreferrer" className="next-solid-link">{translate("Join the community ")}<ArrowRight size={18}/></a></div></section>
   </div>;

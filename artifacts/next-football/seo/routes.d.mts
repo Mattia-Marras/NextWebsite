@@ -1,0 +1,15 @@
+export type Language = 'en'|'it'|'pl'|'es'|'de';
+export type Page = {title:string;description:string;links:string[];kind:'marketing'|'data';noindex?:boolean;sections?:{heading:string;text:string}[]};
+export const ORIGIN:string, IP:string, DISCORD:string, YOUTUBE:string;
+export const LANGUAGES:Language[];
+export const DIRECTORIES:{name:string;href:string}[];
+export function splitPath(pathname:string):{lang:Language;path:string};
+export function localizedPath(lang:Language,path:string):string;
+export function pageFor(lang:Language,path:string):Page|undefined;
+export function localeContent(lang:Language):{pages:Record<string,Page>;steps:string[];ui:Record<string,string>};
+export function isDynamic(path:string):boolean;
+export function routeKind(path:string):'public'|'dynamic'|'missing';
+export function pageFile(lang:Language,path:string):string;
+export function alternates(path:string):{lang:string;href:string}[];
+export function seoTitle(lang:Language,path:string):string;
+export function structuredData(path:string,lang:Language):Record<string,unknown>[];

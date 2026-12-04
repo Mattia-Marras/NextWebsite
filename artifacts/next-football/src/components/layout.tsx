@@ -1,148 +1,55 @@
+import { LanguageLinks } from "@/components/discovery";
 import { LanguageSelector } from "@/components/language-selector";
+import { useGameplay } from "@/components/gameplay-showcase";
 import { translate, useLanguage } from "@/i18n";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import logoPath from "@assets/NEXTLogo2_2_1782769726637.png";
-import { Menu, MessageCircle, X, Youtube } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { GAME_MODES, getGameModeFromPath } from "@/lib/game-modes";
+import { Menu, MessageCircle, X, Youtube, ArrowRight, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { GAME_MODES } from "@/lib/game-modes";
 import { getLeagueTheme } from "@/lib/league-theme";
 import { useGetSettings } from "@workspace/api-client-react";
+import { DISCORD, YOUTUBE } from "../../seo/routes.mjs";
 
 interface LayoutProps { children: React.ReactNode; }
-
-function parseLeagueFromPath(path: string) {
-  const parts = path.split("/").filter(Boolean);
-  return {
-    server: parts[0] === "blockball" ? "blockball" : "football",
-    league: parts[1] === "lower" ? "lower" : "main",
-  };
+function isSectionActive(location:string,href:string,label:string,search:string) {
+  if(label==="Overview") return location===href;
+  if(label==="League") return /^\/(football|blockball)\/(main|lower)(\/|$)/.test(location);
+  if(label==="Ranked") return location===href || (location===href.replace(/\/ranked$/,"/leaderboards") && new URLSearchParams(search).get("tab")==="ranked");
+  if(label==="Leaderboards") return location===href && new URLSearchParams(search).get("tab")!=="ranked";
+  if(label==="Player search") return location===href || location.startsWith(href.replace(/\/players$/,"/profile/"));
+  return location===href || location.startsWith(href+"/");
 }
-
-function isSectionActive(location: string, href: string, label: string) {
-  if (label === "Overview") return location === href;
-  if (label === "Ranked") return location.endsWith("/ranked") || (location.includes("/leaderboards") && window.location.search.includes("tab=ranked"));
-  if (label === "Leaderboards") return location.includes("/leaderboards") && !window.location.search.includes("tab=ranked");
-  if (label === "League") return /^\/(football|blockball)\/(main|lower)/.test(location);
-  return location.startsWith(href);
-}
-
-export function Layout({ children }: LayoutProps) {
-  useLanguage();
-  const [location] = useLocation();
-  const { data: settings } = useGetSettings();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { server, league } = parseLeagueFromPath(location);
-  const theme = getLeagueTheme(server, league);
-  const activeMode = getGameModeFromPath(location);
-
-  return (
-    <div className="min-h-[100dvh] flex flex-col bg-background text-foreground dark" style={{ "--primary": theme.hsl } as React.CSSProperties}>
-      <header className="sticky top-0 z-50 border-b border-white/8 bg-[#090d13]/92 backdrop-blur-2xl">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            <img src={logoPath} alt={translate("NEXT")} className="h-9 w-auto mix-blend-lighten" />
-            <span className="hidden font-display text-xl font-bold uppercase tracking-[0.08em] sm:block">{translate("NEXT ")}<span className="text-[#39ff14]">{location === "/" ? translate("Network") : activeMode.shortName}</span>
-            </span>
-          </Link>
-
-          <div className="flex min-w-0 items-center gap-2">
-          <div className="hidden items-center gap-2 md:flex">
-            {location === "/" ? (
-              <>
-                <span className="rounded-xl border border-white/8 bg-white/[0.04] px-4 py-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{translate("Choose a game below")}</span>
-                <a
-                  href="https://discord.gg/QEtx8dSBQr"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-xl border border-transparent px-3 py-2 font-display text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground transition hover:border-white/8 hover:bg-white/5 hover:text-white"
-                >
-                  <MessageCircle className="h-4 w-4" />{translate(" Discord")}</a>
-                <a
-                  href={settings?.youtubeUrl || "https://www.youtube.com/@NEXTFootballOfficial"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-xl border border-transparent px-3 py-2 font-display text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground transition hover:border-white/8 hover:bg-white/5 hover:text-white"
-                >
-                  <Youtube className="h-4 w-4" />{translate(" YouTube")}</a>
-              </>
-            ) : (
-              GAME_MODES.map((mode) => (
-                <Link
-                  key={mode.id}
-                  href={mode.available ? mode.landingHref : "/"}
-                  className={`rounded-xl border px-4 py-2 font-display text-sm font-semibold uppercase tracking-[0.1em] transition ${
-                    activeMode.id === mode.id
-                      ? "border-white/12 bg-white/8 text-white"
-                      : "border-transparent text-muted-foreground hover:border-white/8 hover:bg-white/5 hover:text-white"
-                  }`}
-                  style={activeMode.id === mode.id ? { boxShadow: `inset 0 -2px 0 ${mode.accent}` } : undefined}
-                >
-                  {mode.shortName}
-                </Link>
-              ))
-            )}
-          </div>
-
-          <LanguageSelector />
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen((open) => !open)} aria-label={translate("Toggle navigation")}>
-            {mobileMenuOpen ? <X /> : <Menu />}
-          </Button>
-          </div>
-        </div>
-
-        {location !== "/" && (
-          <div className="border-t border-white/6 bg-black/10">
-            <div className="container mx-auto hidden h-12 items-center justify-center gap-1 px-4 md:flex">
-              {activeMode.sections.map((section) => {
-                const Icon = section.icon;
-                const active = section.available && isSectionActive(location, section.href, section.label);
-                return section.available ? (
-                  <Link
-                    key={section.label}
-                    href={section.href}
-                    className={`flex h-full items-center gap-2 border-b-2 px-5 font-display text-sm font-semibold uppercase tracking-[0.08em] transition ${active ? "text-white" : "border-transparent text-muted-foreground hover:text-white"}`}
-                    style={active ? { borderBottomColor: activeMode.accent, color: activeMode.accent } : undefined}
-                  >
-                    <Icon className="h-4 w-4" /> {translate(section.label)}
-                  </Link>
-                ) : null;
-              })}
-            </div>
-          </div>
-        )}
-
-        {mobileMenuOpen && (
-          <div className="border-t border-white/8 bg-[#0b1017] px-4 py-4 md:hidden">
-            <p className="mb-2 font-display text-xs uppercase tracking-[0.25em] text-muted-foreground">{translate("Game mode")}</p>
-            <div className="mb-4 grid grid-cols-2 gap-2">
-              {GAME_MODES.map((mode) => (
-                <Link key={mode.id} href={mode.available ? mode.landingHref : "/"} onClick={() => setMobileMenuOpen(false)} className="rounded-xl border border-white/8 bg-white/4 px-3 py-3 font-display text-sm font-semibold uppercase">
-                  {mode.shortName}
-                </Link>
-              ))}
-            </div>
-            {location !== "/" && <>
-              <p className="mb-2 font-display text-xs uppercase tracking-[0.25em] text-muted-foreground">{translate("Sections")}</p>
-              <div className="grid gap-1">
-                {activeMode.sections.filter((section) => section.available).map((section) => (
-                  <Link key={section.label} href={section.href} onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm text-muted-foreground hover:bg-white/5 hover:text-white">
-                    {translate(section.label)}
-                  </Link>
-                ))}
-              </div>
-            </>}
-          </div>
-        )}
-      </header>
-
-      <main className="flex-1">{children}</main>
-      <footer className="border-t border-white/8 bg-[#090d13]">
-        <div className="container mx-auto flex flex-col gap-3 px-4 py-7 text-xs uppercase tracking-[0.16em] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>{translate("© 2026 NEXT Competitive Network")}</span>
-          <Link href="/admin" className="transition hover:text-white">{translate("Admin")}</Link>
-        </div>
-      </footer>
-    </div>
-  );
+export function Layout({children}:LayoutProps) {
+  useLanguage(); const {labels:l}=useGameplay(); const [location]=useLocation(); const search=useSearch();
+  const {data:settings}=useGetSettings(); const [mobileOpen,setMobileOpen]=useState(false);
+  const activeMode=GAME_MODES.find(m=>location===m.landingHref||location.startsWith(m.landingHref+"/"));
+  const league=location.split("/")[2]==="lower"?"lower":"main";
+  const theme=activeMode?getLeagueTheme(activeMode.id,league):undefined;
+  const accent=activeMode?.accent??"#b6f34a";
+  const discord=settings?.discordUrl||DISCORD;const youtube=settings?.youtubeUrl||YOUTUBE;
+  const networkLinks=[[l.compare,"/compare"],[l.stats,"/network-stats"],[l.hall,"/hall-of-fame"],[l.updates,"/updates"],[l.vote,"/vote"]];
+  const modeLinks=activeMode?[{label:l.gameplay,href:activeMode.landingHref,active:location===activeMode.landingHref},{label:l.learn,href:`/${activeMode.id}/guide`,active:location===`/${activeMode.id}/guide`},...(activeMode.id==="football"?[{label:l.practice,href:"/football/training",active:location==="/football/training"}]:[]),...activeMode.sections.filter(s=>s.available&&s.label!=="Overview").map(s=>({label:s.label==="UT Global"?"Ultimate Team":translate(s.label),href:s.href,active:isSectionActive(location,s.href,s.label,search)}))]:[];
+  useEffect(()=>{setMobileOpen(false)},[location]);
+  useEffect(()=>{if(!mobileOpen)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setMobileOpen(false)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[mobileOpen]);
+  return <div className="min-h-[100dvh] flex flex-col bg-background text-foreground dark" style={{...(theme?{"--primary":theme.hsl}:{}),"--nav-accent":accent} as React.CSSProperties}>
+    <header className={`gp-header${mobileOpen?" is-mobile-open":""}`}>
+      <div className="gp-header-inner container mx-auto px-4">
+        <Link href="/" className="gp-nav-brand" aria-label="NEXT Network"><img src={logoPath} alt="NEXT"/><span>NEXT</span></Link>
+        <nav className="gp-desktop-nav" aria-label={l.network}>
+          {GAME_MODES.filter(m=>m.available).map(m=><Link key={m.id} href={m.landingHref} aria-current={activeMode?.id===m.id?"location":undefined} className={activeMode?.id===m.id?"is-active":""} style={{"--item-accent":m.accent} as React.CSSProperties}>{m.id==="blockball"?"BlockBall":m.shortName}</Link>)}
+          <details className="gp-nav-more" key={location}><summary className={networkLinks.some(([,href])=>href===location)?"is-active":""}>{l.network}<ChevronDown size={14}/></summary><div>{networkLinks.map(([label,href])=><Link key={href} href={href} aria-current={location===href?"page":undefined}>{label}</Link>)}<a href={discord} target="_blank" rel="noopener noreferrer">Discord</a><a href={youtube} target="_blank" rel="noopener noreferrer">YouTube</a></div></details>
+        </nav>
+        <div className="gp-header-actions"><LanguageSelector/><Link href="/how-to-play" aria-current={location==="/how-to-play"?"page":undefined} className="gp-nav-join">{l.play}<ArrowRight size={14}/></Link><button type="button" className="gp-mobile-toggle" aria-label={translate("Toggle navigation")} aria-expanded={mobileOpen} aria-controls="next-mobile-nav" onClick={()=>setMobileOpen(v=>!v)}>{mobileOpen?<X size={23}/>:<Menu size={23}/>}</button></div>
+      </div>
+      {activeMode&&<nav className="gp-mode-nav container mx-auto px-4" aria-label={`${activeMode.name} · ${l.competition}`}>{modeLinks.map(s=><Link key={s.href} href={s.href} aria-current={s.active?"page":undefined} className={s.active?"is-active":""}>{s.label}</Link>)}</nav>}
+      {mobileOpen&&<div id="next-mobile-nav" className="gp-mobile-nav"><nav aria-label={l.network}><p>{l.choose}</p><div className="gp-mobile-grid">{GAME_MODES.filter(m=>m.available).map(m=><Link key={m.id} href={m.landingHref} onClick={()=>setMobileOpen(false)} style={{borderColor:m.accent}}>{m.id==="blockball"?"BlockBall":m.shortName}<ArrowRight size={14}/></Link>)}</div>{activeMode&&<><p>{activeMode.name} / {l.competition}</p><div className="gp-mobile-grid">{modeLinks.map(s=><Link key={s.href} href={s.href} aria-current={s.active?"page":undefined} onClick={()=>setMobileOpen(false)}>{s.label}</Link>)}</div></>}<p>{l.network}</p><div className="gp-mobile-grid"><Link href="/how-to-play" onClick={()=>setMobileOpen(false)} aria-current={location==="/how-to-play"?"page":undefined}>{l.guide}</Link>{networkLinks.map(([label,href])=><Link key={href} href={href} onClick={()=>setMobileOpen(false)} aria-current={location===href?"page":undefined}>{label}</Link>)}<a href={discord} target="_blank" rel="noopener noreferrer">Discord</a><a href={youtube} target="_blank" rel="noopener noreferrer">YouTube</a></div></nav></div>}
+    </header>
+    <main className="flex-1">{children}</main>
+    <footer className="gp-footer"><div className="container mx-auto px-4"><div className="gp-footer-grid">
+      <div><Link href="/" className="gp-nav-brand"><img src={logoPath} alt="NEXT"/><span>NEXT</span></Link><p>Minecraft Football &amp; BlockBall</p><div className="gp-socials"><a href={discord} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/> Discord</a><a href={youtube} target="_blank" rel="noopener noreferrer"><Youtube size={16}/> YouTube</a></div></div>
+      {GAME_MODES.filter(m=>m.available).map(m=><nav key={m.id} aria-label={m.name}><h2 style={{color:m.accent}}>{m.name}</h2><Link href={m.landingHref}>{l.gameplay}</Link><Link href={`/${m.id}/guide`}>{l.learn}</Link>{m.sections.filter(s=>s.available&&s.label!=="Overview").map(s=><Link key={s.href} href={s.href}>{s.label==="UT Global"?"Ultimate Team":translate(s.label)}</Link>)}{m.id==="football"&&<Link href="/football/training">{l.practice}</Link>}</nav>)}
+      <nav aria-label={l.network}><h2>{l.network}</h2><Link href="/how-to-play">{l.guide}</Link>{networkLinks.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>
+    </div><div className="gp-footer-bottom"><span>{translate("© 2026 NEXT Competitive Network")}</span><LanguageLinks/><Link href="/admin">{translate("Admin")}</Link></div></div></footer>
+  </div>;
 }

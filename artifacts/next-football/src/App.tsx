@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import {
   QueryClient,
   QueryClientProvider,
@@ -9,6 +9,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { PageMotion } from "@/components/page-motion";
 import { Layout } from "@/components/layout";
 
+import { DiscoveryPage, SeoHead, DataPageContext } from "@/components/discovery";
+import { routeKind, splitPath } from "../seo/routes.mjs";
 import NotFound from "@/pages/not-found";
 
 // Pages
@@ -42,12 +44,23 @@ const queryClient = new QueryClient({
 });
 
 function Router() {
+  const [location] = useLocation();
+  if (routeKind(location.replace(/\/+$/, "") || "/") === "missing") return <Layout><SeoHead/><NotFound/></Layout>;
   return (
-    <Layout><PageMotion>
+    <Layout><SeoHead/><PageMotion>
       <Switch>
         {/* Static routes */}
         <Route path="/" component={Landing} />
         <Route path="/admin" component={Admin} />
+        <Route path="/how-to-play" component={DiscoveryPage} />
+        <Route path="/football/guide" component={DiscoveryPage} />
+        <Route path="/blockball/guide" component={DiscoveryPage} />
+        <Route path="/compare" component={DiscoveryPage} />
+        <Route path="/network-stats" component={DiscoveryPage} />
+        <Route path="/vote" component={DiscoveryPage} />
+        <Route path="/football/training" component={DiscoveryPage} />
+        <Route path="/hall-of-fame" component={DiscoveryPage} />
+        <Route path="/updates" component={DiscoveryPage} />
 
         {/* NextFootball player routes */}
         <Route path="/football" component={FootballOverview} />
@@ -127,6 +140,7 @@ function Router() {
         {/* Fallback */}
         <Route component={NotFound} />
       </Switch>
+      <DataPageContext/>
     </PageMotion></Layout>
   );
 }
@@ -137,10 +151,13 @@ function App() {
     "",
   );
 
+  const lang = splitPath(window.location.pathname.slice(basePath.length) || "/").lang;
+  // Locale-prefixed paths share the existing Wouter route definitions and internal links.
+  const localeBase = lang === "en" ? (window.location.pathname.slice(basePath.length).match(/^\/en(?:\/|$)/) ? "/en" : "") : `/${lang}`;
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={basePath}>
+        <WouterRouter base={basePath + localeBase}>
           <Router />
         </WouterRouter>
 

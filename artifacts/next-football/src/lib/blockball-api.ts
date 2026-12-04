@@ -19,6 +19,7 @@ export interface BlockballEconomyOverview {
 }
 export const getBlockballEconomy = () => get<BlockballEconomyOverview>("/economy");
 export const getBlockballRanked = () => get<any>("/ranked");
+export const getBlockballRankedCount = () => get<{total:number}>("/ranked/count");
 export const getBlockballPlayers = () => get<any[]>("/players");
 export const getBlockballPlayer = (uuid: string) => get<any>(`/players/${encodeURIComponent(uuid)}`);
 export const resolveBlockballPlayer = (name: string) =>

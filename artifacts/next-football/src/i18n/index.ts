@@ -1,3 +1,4 @@
+import { splitPath, localizedPath } from "../../seo/routes.mjs";
 import { useSyncExternalStore } from "react";
 import it from "./it.json";
 import pl from "./pl.json";
@@ -14,16 +15,13 @@ export function detectLanguage(languages: readonly string[]): Language {
  for (const candidate of languages) { const language = normalize(candidate); if (language) return language; }
  return "en";
 }
-function savedPreference(): Language | null {
- if (typeof window === "undefined") return null;
- try { const stored=window.localStorage.getItem(LANGUAGE_STORAGE_KEY); return stored && supported.has(stored) ? stored as Language : null; } catch { return null; }
-}
 function browserLanguage(): Language {
  if (typeof navigator === "undefined") return "en";
  return detectLanguage(navigator.languages?.length ? navigator.languages : [navigator.language]);
 }
-let preference: Language | null = savedPreference();
-let language: Language = preference ?? browserLanguage();
+const currentPath = () => splitPath(typeof window === "undefined" ? "/" : window.location.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, "").length));
+let language: Language = currentPath().lang;
+let preference: Language | null = language;
 const listeners = new Set<() => void>();
 function publish() {
  if (typeof document !== "undefined") document.documentElement.lang=language;
@@ -32,9 +30,12 @@ function publish() {
 export function setLanguage(next: Language | "auto") {
  if (next !== "auto" && !supported.has(next)) return;
  preference = next === "auto" ? null : next;
- language = preference ?? browserLanguage();
+ const target = preference ?? browserLanguage();
  try { if (preference) window.localStorage.setItem(LANGUAGE_STORAGE_KEY,preference); else window.localStorage.removeItem(LANGUAGE_STORAGE_KEY); } catch { /* Language still works when storage is blocked. */ }
- publish();
+ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+ const destination = base + localizedPath(target, currentPath().path) + window.location.search + window.location.hash;
+ if (destination !== window.location.pathname + window.location.search + window.location.hash) { window.location.assign(destination); return; }
+ language = target; publish();
 }
 export function getLanguage() { return language; }
 export function getPreference() { return preference; }
@@ -68,6 +69,5 @@ export function dateFormatter(englishLocale?: Intl.LocalesArgument, options?: In
 }
 if (typeof window !== "undefined") {
  if (typeof document !== "undefined") document.documentElement.lang=language;
- window.addEventListener("languagechange",()=>{if(!preference){language=browserLanguage();publish();}});
- window.addEventListener("storage",event=>{if(event.key===LANGUAGE_STORAGE_KEY || event.key===null){preference=savedPreference();language=preference ?? browserLanguage();publish();}});
+ // The URL is authoritative; never silently replace the indexed language.
 }

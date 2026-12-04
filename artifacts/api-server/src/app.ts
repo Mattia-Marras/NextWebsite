@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { networkStatusRouter } from "./lib/network-status";
+import { splitPath, localizedPath, pageFile, pageFor, routeKind } from "../../next-football/seo/routes.mjs";
 
 const app: Express = express();
 
@@ -42,7 +44,9 @@ app.get("/health", (_req, res) => {
 });
 
 // API backend.
+app.use("/api", networkStatusRouter);
 app.use("/api", router);
+app.use("/api", (_req,res) => { res.status(404).json({error:"Not found"}); });
 
 // Cartella del frontend React compilato.
 const frontendDirectory = path.resolve(
@@ -50,13 +54,26 @@ const frontendDirectory = path.resolve(
   "../../next-football/dist/public",
 );
 
-// Serve file statici: index.html, JavaScript, CSS, immagini, ecc.
-app.use(express.static(frontendDirectory));
-
-// Fallback per le route gestite da React.
-// Con Express 5 non usare app.get("*", ...).
-app.get("/*splat", (_req, res) => {
-  res.sendFile(path.join(frontendDirectory, "index.html"));
+// Vite assets and generated sitemap stay publicly accessible. Route-specific HTML is
+// kept outside the public directory to avoid duplicate /index.html URLs.
+const seoDirectory = path.resolve(frontendDirectory, "../seo");
+app.get("/index.html", (_req,res) => { res.redirect(301,"/"); });
+app.use(express.static(frontendDirectory, {index:false,redirect:false}));
+app.get("/{*splat}", (req,res,next) => {
+  const {lang,path:route} = splitPath(req.path);
+  const kind = routeKind(route);
+  const canonicalPath = localizedPath(lang,route);
+  if(kind !== "missing" && req.path !== canonicalPath && !req.path.startsWith("//")) {
+    const query = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+    res.redirect(301,canonicalPath+query); return;
+  }
+  const page=pageFor(lang,route);
+  if(kind !== "public" || page?.noindex) res.set("X-Robots-Tag","noindex, follow");
+  if(kind === "missing") res.status(404);
+  const file=kind === "public" ? pageFile(lang,route) : `${lang}/_${kind}.html`;
+  res.sendFile(file,{root:seoDirectory},error=>{
+    if(error) next(error);
+  });
 });
 
 export default app;

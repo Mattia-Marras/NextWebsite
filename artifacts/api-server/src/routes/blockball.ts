@@ -353,6 +353,18 @@ router.get("/economy", async (_req, res, next) => {
   }
 });
 
+// A separate count avoids treating the top-250 leaderboard as the entire ranked population.
+router.get("/ranked/count", async (_req, res, next) => {
+  try {
+    const rows = await queryBlockball<(RowDataPacket & {total: number|string})[]>(
+      "SELECT COUNT(*) AS total FROM players WHERE mmr IS NOT NULL",
+    );
+    const total = Number(rows[0]?.total);
+    if (!Number.isSafeInteger(total) || total < 0) throw new Error("Invalid ranked count");
+    return res.set("Cache-Control", "public, max-age=60").json({total});
+  } catch (error) { return next(error); }
+});
+
 router.get("/ranked", async (_req, res, next) => {
   try {
     const players = await queryBlockball<(RowDataPacket & any)[]>(
